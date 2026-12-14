@@ -46,7 +46,7 @@ is never upgraded to ALLOW. With the Analyst key the same code lights
 up all three references.
 
 ## Links (fill at submit time)
-- Repo: https://github.com/kkagebunsin3/price-sentinel (not created yet)
+- Repo: https://github.com/kkagebunsin/price-sentinel (not created yet)
 - Demo video (≤3:00): TBD — script in docs/demo-script.md
 - X: @mencarialasan3
 

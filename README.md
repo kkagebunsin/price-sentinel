@@ -5,7 +5,7 @@ Pre-trade price check for Solana agent trades. Price Sentinel compares a Jupiter
 **Paper-check only.** No wallet, no private key, no signing, no execution. Quotes are read-only (Jupiter Swap API V2 `/order` **without** a `taker`, so no transaction is ever built; legacy V6 `/quote` as fallback). A quote is indicative, not a guaranteed fill — every quote in the output carries its fetch timestamp and route so that limitation is visible, not hidden.
 
 Built for the CoinGecko Long Tail hackathon, AI Agents track (deadline 15 Dec 2026 23:59 UTC).
-Planned repo: `github.com/kkagebunsin3/price-sentinel` · X: [@mencarialasan3](https://x.com/mencarialasan3)
+Planned repo: `github.com/kkagebunsin/price-sentinel` · X: [@mencarialasan3](https://x.com/mencarialasan3)
 
 ## Quick start
 
