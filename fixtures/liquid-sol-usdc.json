@@ -1,0 +1,271 @@
+{
+  "kind": "price-sentinel-fixture",
+  "version": 1,
+  "name": "liquid-sol-usdc",
+  "capturedAt": "2026-12-11T07:05:05.414Z",
+  "input": {
+    "inputMint": "So11111111111111111111111111111111111111112",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "amountHuman": 0.1,
+    "slippageBps": 50
+  },
+  "checkInput": {
+    "inputMint": "So11111111111111111111111111111111111111112",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inputSymbol": "So111111",
+    "outputSymbol": "EPjFWdd5",
+    "amountHuman": 0.1,
+    "slippageBps": 50,
+    "onchain": {
+      "source": "coingecko-onchain-token_price",
+      "priceUsd": null,
+      "at": "2026-12-11T07:05:05.414Z",
+      "ageSec": null,
+      "endpoint": "GET /onchain/simple/networks/solana/token_price/{address}"
+    },
+    "listed": {
+      "source": "coingecko-simple-price",
+      "priceUsd": 57.63314144961893,
+      "at": "2026-12-11T07:04:36.000Z",
+      "ageSec": 29,
+      "endpoint": "GET /simple/price?ids={id}&vs_currencies=usd&include_last_updated_at=true&precision=full"
+    },
+    "twap": null,
+    "liquidityUsd": null,
+    "poolCount": 0,
+    "decimalsKnown": true,
+    "riskUnavailable": true,
+    "isStable": false,
+    "risk": {
+      "gtScore": null,
+      "gtVerified": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "isHoneypot": null,
+      "holdersCount": null,
+      "top10Pct": null,
+      "developerHoldingPct": null
+    },
+    "quotes": [
+      {
+        "sizeMultiplier": 0.25,
+        "amountHuman": 0.025,
+        "inAmount": "25000000",
+        "outAmount": "1438549",
+        "effectivePriceUsd": 57.54196,
+        "priceImpactPct": -0.00023190677458721044,
+        "otherAmountThreshold": "1431356",
+        "route": [
+          {
+            "dex": "BisonFi",
+            "percent": 62.87
+          },
+          {
+            "dex": "Meteora",
+            "percent": 29.76
+          },
+          {
+            "dex": "Meteora DLMM",
+            "percent": 7.37
+          }
+        ],
+        "quoteSource": "jupiter-v2",
+        "fetchedAt": "2026-12-11T07:05:13.451Z"
+      },
+      {
+        "sizeMultiplier": 1,
+        "amountHuman": 0.1,
+        "inAmount": "100000000",
+        "outAmount": "5754883",
+        "effectivePriceUsd": 57.54883,
+        "priceImpactPct": -0.00011254332571515134,
+        "otherAmountThreshold": "5726108",
+        "route": [
+          {
+            "dex": "GoonFi V2",
+            "percent": 100
+          }
+        ],
+        "quoteSource": "jupiter-v2",
+        "fetchedAt": "2026-12-11T07:05:16.370Z"
+      },
+      {
+        "sizeMultiplier": 4,
+        "amountHuman": 0.4,
+        "inAmount": "400000000",
+        "outAmount": "23015561",
+        "effectivePriceUsd": 57.5389025,
+        "priceImpactPct": -0.00033036424366631996,
+        "otherAmountThreshold": "22900483",
+        "route": [
+          {
+            "dex": "BisonFi",
+            "percent": 100
+          }
+        ],
+        "quoteSource": "jupiter-v2",
+        "fetchedAt": "2026-12-11T07:05:19.255Z"
+      }
+    ]
+  },
+  "result": {
+    "verdict": "REVIEW",
+    "liquidityTier": "thin",
+    "liquidityUsd": null,
+    "poolCount": 0,
+    "maxAbsGapBps": 16.35152053984672,
+    "crossSpreadBps": null,
+    "crossDivergenceBps": null,
+    "reasons": [
+      "ONCHAIN_REFERENCE_UNAVAILABLE",
+      "LIQUIDITY_UNKNOWN",
+      "NO_POOLS_FOUND",
+      "TWAP_MISSING",
+      "RISK_DATA_UNAVAILABLE",
+      "GAP_OK",
+      "LOW_IMPACT"
+    ],
+    "risk": {
+      "gtScore": null,
+      "gtVerified": null,
+      "mintAuthority": null,
+      "freezeAuthority": null,
+      "isHoneypot": null,
+      "holdersCount": null,
+      "top10Pct": null,
+      "developerHoldingPct": null
+    },
+    "freshness": {
+      "onchainAgeSec": null,
+      "listedAgeSec": 29,
+      "twapAgeSec": null,
+      "stale": false
+    },
+    "sizes": [
+      {
+        "sizeMultiplier": 0.25,
+        "amountHuman": 0.025,
+        "effectivePriceUsd": 57.54196,
+        "gapOnchainBps": null,
+        "gapListedBps": -15.821009808850576,
+        "gapTwapBps": null,
+        "maxAbsGapBps": 15.821009808850576,
+        "priceImpactPct": -0.00023190677458721044,
+        "verdict": "ALLOW",
+        "reasons": [
+          "GAP_OK",
+          "LOW_IMPACT"
+        ]
+      },
+      {
+        "sizeMultiplier": 1,
+        "amountHuman": 0.1,
+        "effectivePriceUsd": 57.54883,
+        "gapOnchainBps": null,
+        "gapListedBps": -14.628987332337681,
+        "gapTwapBps": null,
+        "maxAbsGapBps": 14.628987332337681,
+        "priceImpactPct": -0.00011254332571515134,
+        "verdict": "ALLOW",
+        "reasons": [
+          "GAP_OK",
+          "LOW_IMPACT"
+        ]
+      },
+      {
+        "sizeMultiplier": 4,
+        "amountHuman": 0.4,
+        "effectivePriceUsd": 57.5389025,
+        "gapOnchainBps": null,
+        "gapListedBps": -16.35152053984672,
+        "gapTwapBps": null,
+        "maxAbsGapBps": 16.35152053984672,
+        "priceImpactPct": -0.00033036424366631996,
+        "verdict": "ALLOW",
+        "reasons": [
+          "GAP_OK",
+          "LOW_IMPACT"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "field": "referencePriceUsd.onchain",
+        "endpoint": "GET /onchain/simple/networks/solana/token_price/{address}",
+        "value": null,
+        "at": "2026-12-11T07:05:05.414Z",
+        "ageSec": null
+      },
+      {
+        "field": "referencePriceUsd.listed",
+        "endpoint": "GET /simple/price?ids={id}&vs_currencies=usd&include_last_updated_at=true&precision=full",
+        "value": 57.63314144961893,
+        "at": "2026-12-11T07:04:36.000Z",
+        "ageSec": 29
+      },
+      {
+        "field": "referencePriceUsd.twap24h",
+        "endpoint": "n/a",
+        "value": null,
+        "at": null,
+        "ageSec": null
+      },
+      {
+        "field": "liquidityUsd",
+        "endpoint": "GET /onchain/networks/solana/tokens/{address}",
+        "value": null,
+        "at": "2026-12-11T07:05:05.414Z",
+        "ageSec": null
+      },
+      {
+        "field": "poolCount",
+        "endpoint": "GET /onchain/networks/solana/tokens/{address}/pools",
+        "value": 0,
+        "at": "2026-12-11T07:05:05.414Z",
+        "ageSec": null
+      },
+      {
+        "field": "quote.0.25x.effectivePriceUsd",
+        "endpoint": "GET https://api.jup.ag/swap/v2/order",
+        "value": 57.54196,
+        "at": "2026-12-11T07:05:13.451Z",
+        "ageSec": null
+      },
+      {
+        "field": "quote.1x.effectivePriceUsd",
+        "endpoint": "GET https://api.jup.ag/swap/v2/order",
+        "value": 57.54883,
+        "at": "2026-12-11T07:05:16.370Z",
+        "ageSec": null
+      },
+      {
+        "field": "quote.4x.effectivePriceUsd",
+        "endpoint": "GET https://api.jup.ag/swap/v2/order",
+        "value": 57.5389025,
+        "at": "2026-12-11T07:05:19.255Z",
+        "ageSec": null
+      }
+    ],
+    "paperOnly": true,
+    "checkedAt": "2026-12-11T07:05:05.414Z"
+  },
+  "provenance": {
+    "coingeckoPlan": "keyless",
+    "endpoints": [
+      "GET /onchain/simple/networks/solana/token_price/{address}",
+      "GET /simple/price?ids={id}&vs_currencies=usd&include_last_updated_at=true&precision=full",
+      "n/a",
+      "GET /onchain/networks/solana/tokens/{address}",
+      "GET /onchain/networks/solana/tokens/{address}/pools",
+      "GET https://api.jup.ag/swap/v2/order",
+      "GET https://api.jup.ag/swap/v2/order",
+      "GET https://api.jup.ag/swap/v2/order"
+    ],
+    "warnings": [
+      "token_pools: CoinGecko 401 on /onchain/networks/solana/tokens/So11111111111111111111111111111111111111112/pools: {\"status\":{\"timestamp\":\"2026-12-11T07:05:10.095Z\",\"error_code\":401,\"error_message\":\"Requests without API key are not allowed for this endpoint. Sign up for an API plan at: https://www.coingecko.com/en/api/pricing.\"}}",
+      "token_info: CoinGecko 401 on /onchain/networks/solana/tokens/So11111111111111111111111111111111111111112/info: {\"status\":{\"timestamp\":\"2026-12-11T07:05:11.170Z\",\"error_code\":401,\"error_message\":\"Requests without API key are not allowed for this endpoint. Sign up for an API plan at: https://www.coingecko.com/en/api/pricing.\"}}",
+      "token_data: CoinGecko 401 on /onchain/networks/solana/tokens/So11111111111111111111111111111111111111112: {\"status\":{\"timestamp\":\"2026-12-11T07:05:11.246Z\",\"error_code\":401,\"error_message\":\"Requests without API key are not allowed for this endpoint. Sign up for an API plan at: https://www.coingecko.com/en/api/pricing.\"}}",
+      "token_price: CoinGecko 401 on /onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112: {\"status\":{\"timestamp\":\"2026-12-11T07:05:11.722Z\",\"error_code\":401,\"error_message\":\"Requests without API key are not allowed for this endpoint. Sign up for an API plan at: https://www.coingecko.com/en/api/pricing.\"}}"
+    ]
+  }
+}

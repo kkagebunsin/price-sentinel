@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Price Sentinel — pre-trade price check for Solana agent trades</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 920px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.6rem; margin-bottom: 0.2rem; }
+  .sub { color: #666; margin-top: 0; }
+  form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin: 1rem 0; }
+  label { display: flex; flex-direction: column; font-size: 0.85rem; }
+  input, select, button { padding: 0.5rem; font-size: 1rem; }
+  button { cursor: pointer; }
+  .card { border: 2px solid #999; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+  .card.ALLOW { border-color: #1a7f37; background: #f0fff4; }
+  .card.REVIEW { border-color: #b25e09; background: #fff8e6; }
+  .card.BLOCK { border-color: #b3261e; background: #fff0f0; }
+  @media (prefers-color-scheme: dark) {
+    .card.ALLOW { background: #0d2b16; } .card.REVIEW { background: #2b1d05; } .card.BLOCK { background: #2b0d0d; }
+  }
+  .verdict { font-size: 1.8rem; font-weight: 800; }
+  table { border-collapse: collapse; width: 100%; margin: 0.5rem 0; }
+  th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; font-size: 0.9rem; }
+  th { background: #f0f0f0; }
+  @media (prefers-color-scheme: dark) { th { background: #222; } }
+  .mono { font-family: ui-monospace, monospace; font-size: 0.85rem; word-break: break-all; }
+  .note { font-size: 0.85rem; color: #666; }
+  #status { min-height: 1.2em; }
+</style>
+</head>
+<body>
+<h1>Price Sentinel</h1>
+<p class="sub">Pre-trade price check for Solana agent trades. Compares a Jupiter quote against CoinGecko onchain price, listed price, and a 24h pool TWAP — then returns ALLOW / REVIEW / BLOCK. Paper-check only: no wallet, no signing, no execution.</p>
+
+<form id="check-form">
+  <label>Input token
+    <select id="input">
+      <option value="SOL" selected>SOL</option>
+      <option value="USDC">USDC</option>
+      <option value="BONK">BONK</option>
+      <option value="JUP">JUP</option>
+    </select>
+  </label>
+  <label>Output token
+    <select id="output">
+      <option value="SOL">SOL</option>
+      <option value="USDC" selected>USDC</option>
+      <option value="BONK">BONK</option>
+      <option value="JUP">JUP</option>
+    </select>
+  </label>
+  <label>Amount (human units)
+    <input id="amount" type="number" step="any" min="0" value="0.1" />
+  </label>
+  <label>Slippage (bps)
+    <input id="slippage" type="number" min="0" value="50" />
+  </label>
+  <button type="submit">Run check</button>
+  <button type="button" id="fixture-btn">Replay liquid fixture (no network)</button>
+</form>
+<p id="status"></p>
+<div id="result"></div>
+
+<h2>How it works</h2>
+<ul>
+  <li><strong>Three references, never silently averaged:</strong> CoinGecko onchain token price, CoinGecko listed price, and a volume-weighted 24h TWAP from the top pool's OHLCV. The two CoinGecko feeds can share the same thin pool as their source — that is why the TWAP exists, and why a wide spread between references forces REVIEW.</li>
+  <li><strong>Liquidity-tier thresholds:</strong> liquid pairs use 50/200 bps bands; medium 100/400; thin long-tail 250/800 — thin tokens would otherwise flood false positives.</li>
+  <li><strong>Size-aware:</strong> the quote is tested at 0.25x, 1x and 4x of the requested amount; the worst size decides.</li>
+  <li><strong>Data-quality gate:</strong> missing TWAP, unknown decimals, too few pools, or stale data produce REVIEW (or BLOCK when the reference is missing entirely).</li>
+  <li><strong>Evidence ledger:</strong> every number carries its endpoint, timestamp and age. Each check is appended to <span class="mono">data/checks.jsonl</span> with quote, timestamp and route.</li>
+</ul>
+<p class="note">Price data by CoinGecko. On-chain data provided by GeckoTerminal. Scores, labels and trading decisions computed by Price Sentinel are ours, not CoinGecko fields.</p>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmtBps = (v) => v === null || v === undefined ? 'n/a' : (v >= 0 ? '+' : '') + v.toFixed(1) + ' bps';
+const fmtUsd = (v) => v === null || v === undefined || !isFinite(v) ? 'n/a' : '$' + Number(v).toLocaleString(undefined, { maximumFractionDigits: 6 });
+
+function render(result) {
+  const el = $('result');
+  const s = result.sizes || [];
+  el.innerHTML = `
+    <div class="card ${result.verdict}">
+      <div class="verdict">${result.verdict}</div>
+      <div>Tier: <strong>${result.liquidityTier}</strong> · Liquidity: ${fmtUsd(result.liquidityUsd)} · Pools: ${result.poolCount}</div>
+      <div>Max gap: <strong>${fmtBps(result.maxAbsGapBps)}</strong> · Cross-reference spread: ${fmtBps(result.crossSpreadBps)}</div>
+      <div>Reasons: ${result.reasons.join(', ') || '—'}</div>
+      <div>Freshness: onchain ${result.freshness.onchainAgeSec ?? 'unknown'}s · listed ${result.freshness.listedAgeSec ?? 'unknown'}s · TWAP ${result.freshness.twapAgeSec ?? 'unknown'}s${result.freshness.stale ? ' · <strong>STALE</strong>' : ''}</div>
+    </div>
+    <h3>Per-size results</h3>
+    <table><tr><th>Size</th><th>Effective price</th><th>Gap onchain</th><th>Gap listed</th><th>Gap TWAP</th><th>Impact</th><th>Verdict</th></tr>
+    ${s.map(x => `<tr><td>${x.sizeMultiplier}x (${x.amountHuman})</td><td>${fmtUsd(x.effectivePriceUsd)}</td><td>${fmtBps(x.gapOnchainBps)}</td><td>${fmtBps(x.gapListedBps)}</td><td>${fmtBps(x.gapTwapBps)}</td><td>${x.priceImpactPct ?? 'n/a'}%</td><td><strong>${x.verdict}</strong></td></tr>`).join('')}
+    </table>
+    <h3>Evidence — every number, its source</h3>
+    <table><tr><th>Field</th><th>Endpoint</th><th>Value</th><th>At</th><th>Age</th></tr>
+    ${result.evidence.map(e => `<tr><td class="mono">${e.field}</td><td class="mono">${e.endpoint}</td><td>${e.value ?? 'n/a'}</td><td>${e.at ?? 'n/a'}</td><td>${e.ageSec ?? 'n/a'}s</td></tr>`).join('')}
+    </table>`;
+}
+
+async function runCheck() {
+  $('status').textContent = 'Checking… (Jupiter quote + CoinGecko, quote-only, no transaction)';
+  const params = new URLSearchParams({
+    input: $('input').value, output: $('output').value,
+    amount: $('amount').value, slippage: $('slippage').value,
+  });
+  try {
+    const res = await fetch('/api/check?' + params);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'check failed');
+    $('status').textContent = 'Checked at ' + data.result.checkedAt;
+    render(data.result);
+  } catch (e) {
+    $('status').textContent = 'Error: ' + e.message;
+  }
+}
+
+$('check-form').addEventListener('submit', (e) => { e.preventDefault(); runCheck(); });
+async function replayFixture(name) {
+  $('status').textContent = 'Replaying captured fixture (no network)…';
+  try {
+    const res = await fetch('/api/fixture?name=' + encodeURIComponent(name));
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'fixture failed');
+    $('status').textContent = 'Fixture replay — captured ' + (data.capturedAt || 'unknown');
+    render(data.result);
+  } catch (e) {
+    $('status').textContent = 'Error: ' + e.message;
+  }
+}
+$('fixture-btn').addEventListener('click', () => replayFixture('liquid-sol-usdc'));
+// Deep link for demos/screenshots: /?fixture=liquid-sol-usdc replays on load.
+const fixtureParam = new URLSearchParams(location.search).get('fixture');
+if (fixtureParam) replayFixture(fixtureParam);
+</script>
+</body>
+</html>
