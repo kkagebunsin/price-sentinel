@@ -92,6 +92,7 @@ export function loadEnv(path = join(ROOT, '.env')): Record<string, string> {
 export function configFromEnv(): {
   plan: CoinGeckoPlan;
   apiKey: string | undefined;
+  baseUrl: string | undefined;
   jupiterApiKey: string | undefined;
   ledgerPath: string | null;
 } {
@@ -100,6 +101,7 @@ export function configFromEnv(): {
   return {
     plan: ['keyless', 'demo', 'pro'].includes(plan) ? plan : 'keyless',
     apiKey: env.COINGECKO_API_KEY || undefined,
+    baseUrl: env.COINGECKO_BASE_URL || undefined,
     jupiterApiKey: env.JUPITER_API_KEY || undefined,
     ledgerPath: env.LEDGER_PATH === '' ? null : (env.LEDGER_PATH ?? join(ROOT, 'data', 'checks.jsonl')),
   };
@@ -163,6 +165,7 @@ export async function runPriceCheck(opts: PriceCheckOptions): Promise<PriceCheck
   const cg = new CoinGeckoClient({
     plan: opts.coingeckoPlan ?? cfg.plan,
     apiKey: opts.coingeckoApiKey ?? cfg.apiKey,
+    baseUrl: cfg.baseUrl,
   });
   const jupiterKey = opts.jupiterApiKey ?? cfg.jupiterApiKey;
   const warnings: string[] = [];
@@ -221,7 +224,9 @@ export async function runPriceCheck(opts: PriceCheckOptions): Promise<PriceCheck
   // ---- Third reference: volume-weighted TWAP from the top pool's 24h OHLCV ----
   let twap: Reference | null = null;
   if (topPool) {
-    const ohlcv = await safe('pool_ohlcv', warnings, () => cg.poolOhlcv(topPool.address, 'hour', 24));
+    const ohlcv = await safe('pool_ohlcv', warnings, () =>
+      cg.poolOhlcv(topPool.address, 'hour', 24, topPool.quoteMint === pricedMint ? 'quote' : 'base'),
+    );
     if (ohlcv?.twapUsd != null) {
       twap = {
         source: 'coingecko-pool-ohlcv-twap24h',

@@ -14,6 +14,8 @@ export type CoinGeckoPlan = 'keyless' | 'demo' | 'pro';
 export interface CoinGeckoConfig {
   apiKey?: string;
   plan?: CoinGeckoPlan;
+  /** Optional base URL override (e.g. a local key-injecting proxy). */
+  baseUrl?: string;
   fetchImpl?: typeof fetch;
   cacheTtlMs?: number;
 }
@@ -105,7 +107,7 @@ export class CoinGeckoClient {
 
   constructor(cfg: CoinGeckoConfig = {}) {
     const plan = cfg.plan ?? 'keyless';
-    this.base = plan === 'pro' ? PRO_BASE : DEMO_BASE;
+    this.base = cfg.baseUrl ?? (plan === 'pro' ? PRO_BASE : DEMO_BASE);
     this.apiKey = cfg.apiKey;
     this.keyHeader = plan === 'pro' ? 'x-cg-pro-api-key' : plan === 'demo' ? 'x-cg-demo-api-key' : null;
     this.fetchImpl = cfg.fetchImpl ?? fetch;
@@ -306,10 +308,13 @@ export class CoinGeckoClient {
     poolAddress: string,
     timeframe: 'hour' | 'day' = 'hour',
     limit = 24,
+    token: 'base' | 'quote' = 'base',
   ): Promise<{ candles: OhlcvCandle[]; twapUsd: number | null; lastCandleAt: string | null }> {
     const data = (await this.request(`/onchain/networks/solana/pools/${poolAddress}/ohlcv/${timeframe}`, {
       aggregate: 1,
       limit,
+      token,
+      currency: 'usd',
     })) as Record<string, unknown>;
     const attrs = ((data?.data as Record<string, unknown> | undefined)?.attributes ?? {}) as Record<string, unknown>;
     const list = Array.isArray(attrs.ohlcv_list) ? (attrs.ohlcv_list as unknown[][]) : [];
@@ -322,7 +327,8 @@ export class CoinGeckoClient {
         close: Number(c[4]),
         volume: Number(c[5]),
       }))
-      .filter((c) => Number.isFinite(c.close) && c.close > 0);
+      .filter((c) => Number.isFinite(c.close) && c.close > 0)
+      .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
     if (!candles.length) return { candles, twapUsd: null, lastCandleAt: null };
     const volSum = candles.reduce((s, c) => s + (Number.isFinite(c.volume) ? c.volume : 0), 0);
     const twapUsd =

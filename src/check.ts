@@ -192,7 +192,11 @@ function evaluateSize(
   const gOn = gapBps(quote.effectivePriceUsd, input.onchain.priceUsd);
   const gLi = gapBps(quote.effectivePriceUsd, input.listed?.priceUsd ?? null);
   const gTw = gapBps(quote.effectivePriceUsd, input.twap?.priceUsd ?? null);
-  const gaps = [gOn, gLi, gTw].filter((g): g is number => g !== null);
+  // The 24h TWAP is a slow-moving context reference: in a trending market it
+  // legitimately sits percent away from spot, so it never blocks on its own.
+  // Blocking gaps are measured against the live references (onchain/listed);
+  // a large TWAP gap is surfaced as a review reason below.
+  const gaps = [gOn, gLi].filter((g): g is number => g !== null);
   const maxAbs = gaps.length ? Math.max(...gaps.map((g) => Math.abs(g))) : null;
 
   const block = (code: string) => {
@@ -225,6 +229,9 @@ function evaluateSize(
 
   if (crossSpread !== null && crossSpread > t.allowCrossBps) {
     review('CROSS_REFERENCE_DIVERGENCE');
+  }
+  if (gTw !== null && Math.abs(gTw) > t.reviewGapBps) {
+    review('TWAP_DIVERGENCE');
   }
 
   return {
@@ -290,7 +297,10 @@ export function evaluate(input: CheckInput, nowIso: string = new Date().toISOStr
     review('TWAP_MISSING');
   }
 
-  const ages = [input.onchain.ageSec, input.listed?.ageSec ?? null, input.twap?.ageSec ?? null].filter(
+  // Staleness is judged on the live references only. The TWAP's timestamp is
+  // the start of its newest hourly candle, so it is always up to an hour old
+  // by construction and must not trip the stale gate.
+  const ages = [input.onchain.ageSec, input.listed?.ageSec ?? null].filter(
     (a): a is number => a !== null,
   );
   const maxAge = ages.length ? Math.max(...ages) : null;
@@ -328,7 +338,7 @@ export function evaluate(input: CheckInput, nowIso: string = new Date().toISOStr
   }
 
   // ---- Cross-reference spread (all available references) ----
-  const crossSpread = spreadBps([input.onchain.priceUsd, input.listed?.priceUsd ?? null, input.twap?.priceUsd ?? null]);
+  const crossSpread = spreadBps([input.onchain.priceUsd, input.listed?.priceUsd ?? null]);
   const crossDivergence =
     input.listed?.priceUsd != null
       ? gapBps(input.listed.priceUsd, input.onchain.priceUsd)

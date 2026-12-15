@@ -98,9 +98,9 @@ CoinGecko data is the core of the product: it supplies all three reference price
 | `GET /onchain/networks/solana/pools/{pool}/ohlcv/hour?aggregate=1&limit=24` | 24h candles → volume-weighted TWAP (third reference) |
 | `GET /coins/solana/contract/{address}` | Token decimals fallback |
 
-Configuration is via environment (see `.env.example`): `COINGECKO_PLAN=keyless|demo|pro` and `COINGECKO_API_KEY`. Responses are cached for 20 seconds; HTTP 429s are retried with exponential back-off (respecting `Retry-After`). No API key is ever hard-coded or committed.
+Configuration is via environment (see `.env.example`): `COINGECKO_PLAN=keyless|demo|pro`, `COINGECKO_API_KEY`, and optional `COINGECKO_BASE_URL` (e.g. a local key-injecting proxy, so the key never enters this process). Responses are cached for 20 seconds; HTTP 429s are retried with exponential back-off (respecting `Retry-After`). No API key is ever hard-coded or committed.
 
-**Keyless reality, verified live on 11 Dec 2026:** without a key, CoinGecko's onchain endpoints above return `401 Requests without API key are not allowed for this endpoint`; only `simple/price` works keyless. Price Sentinel therefore degrades gracefully in keyless mode: the listed price is the single reference, the data-quality gate caps the verdict at REVIEW, and every unavailable endpoint is recorded in `warnings`. With a Demo/Pro/Analyst key the full three-reference check lights up with no code change. A complimentary Analyst key for the hackathon was requested on 11 Dec 2026 (access form submitted before the 12 Dec 23:59 UTC deadline); until it arrives, the fixtures below capture the honest keyless state.
+**Keyless reality, verified live on 11 Dec 2026:** without a key, CoinGecko's onchain endpoints above return `401 Requests without API key are not allowed for this endpoint`; only `simple/price` works keyless. Price Sentinel therefore degrades gracefully in keyless mode: the listed price is the single reference, the data-quality gate caps the verdict at REVIEW, and every unavailable endpoint is recorded in `warnings`. With a Demo/Pro/Analyst key the full three-reference check lights up with no code change. **Update 15 Dec 2026:** the complimentary Analyst key arrived and the full three-reference check was captured live the same day (fixtures below, `coingeckoPlan: pro`, zero warnings). Live SOL/USDC: onchain $55.25, listed $55.01, 24h pool TWAP $57.10 — verdict REVIEW (`HONEYPOT_UNKNOWN`, `HOLDER_CONCENTRATION_HIGH`, `TWAP_DIVERGENCE`; quote gap itself `GAP_OK`, impact low). The keyed capture also exposed and fixed three bugs: TWAP read the wrong side of the pool, candle order made data look stale, and the slow-moving 24h TWAP could block a verdict on its own — it is now a review-level context signal (`TWAP_DIVERGENCE`), never a blocker.
 
 Attribution: Price data by CoinGecko. On-chain data provided by GeckoTerminal. Scores, labels and trading decisions computed by Price Sentinel are ours, not CoinGecko fields.
 
@@ -120,10 +120,10 @@ Attribution: Price data by CoinGecko. On-chain data provided by GeckoTerminal. S
 
 ## Fixtures and replay
 
-`fixtures/` holds replay snapshots captured from the live APIs on 11 Dec 2026 (`npm run capture-fixtures` re-captures them). Nothing in a fixture is invented: every number came from a live response at capture time, and gaps caused by key-gated endpoints are recorded in the fixture's `provenance.warnings`.
+`fixtures/` holds replay snapshots captured from the live APIs, most recently on 15 Dec 2026 with the Analyst key (`npm run capture-fixtures` re-captures them). Nothing in a fixture is invented: every number came from a live response at capture time, and gaps caused by key-gated endpoints are recorded in the fixture's `provenance.warnings`.
 
-- `liquid-sol-usdc.json` — SOL -> USDC 0.1 SOL, captured live (keyless: listed reference + Jupiter quotes; onchain/TWAP/risk unavailable, verdict REVIEW for exactly those reasons)
-- `memecoin-popcat.json` — USDC -> POPCAT $10, captured live (same keyless caveat; a true thin-token fixture will be re-captured once the Analyst key arrives, because pool-discovery endpoints are key-gated)
+- `liquid-sol-usdc.json` — SOL -> USDC 0.1 SOL, captured live with all three references (onchain $55.25 / listed $55.01 / TWAP $57.10), verdict REVIEW for honeypot-unknown, holder concentration and TWAP divergence — the quote gap itself is `GAP_OK`
+- `memecoin-popcat.json` — USDC -> POPCAT $10, captured live with all three references (onchain $0.02260 / listed $0.02250 / TWAP $0.02339), verdict REVIEW (`HONEYPOT_UNKNOWN`, `TWAP_DIVERGENCE`)
 - `stale-sol-usdc.json` — derived from the liquid capture by ageing every timestamp by 900s (labelled in the file; no price changed), to exercise the staleness gate → BLOCK
 
 Replay any of them offline: `node dist/src/cli.js replay --fixture fixtures/stale-sol-usdc.json`
@@ -160,7 +160,7 @@ CLI fixture replay (offline, no network — captured live snapshots replayed thr
 
 ![BLOCK verdict, stale-data fixture](docs/cli-block.png)
 
-A dashboard screenshot of the full three-reference ALLOW check (`docs/dashboard-allow.png`) will be added once the Analyst key is in and that check can be captured live; until then the keyless verdict is honestly capped at REVIEW, as shown above. To see the dashboard, run `npm start` and open http://localhost:3000, or replay a fixture from the dashboard's "Replay liquid fixture" button.
+The screenshots above are from the earlier keyless capture; the current fixtures carry the full three-reference live data captured 15 Dec 2026 with the Analyst key. No live ALLOW is claimed: both live captures honestly verdict REVIEW for the named risk/context reasons, while the stale fixture BLOCKs. To see the dashboard, run `npm start` and open http://localhost:3000, or replay a fixture from the dashboard's "Replay liquid fixture" button.
 
 ## Limitations (honest list)
 
